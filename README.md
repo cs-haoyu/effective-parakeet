@@ -1,3 +1,5 @@
+FYI This is ~95% vibed by GPT-6.2 Astra.
+
 # Attack Weaver
 
 A melee attack input mod for Warhammer 40,000: Darktide. Assign separate hold-to-repeat keybinds for light attacks, weapon specials, or a combination of the two.
