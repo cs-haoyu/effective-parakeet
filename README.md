@@ -6,9 +6,9 @@ A melee attack input mod for Warhammer 40,000: Darktide. Assign separate hold-to
 
 ## Download
 
-**Current version: v0.1.1**
+**Current version: v0.1.2**
 
-[**Download Attack Weaver v0.1.1 (ZIP)**](downloads/AttackWeaver_v0.1.1.zip?raw=true)
+[**Download Attack Weaver v0.1.2 (ZIP)**](downloads/AttackWeaver_v0.1.2.zip?raw=true)
 
 [Browse downloads](downloads/)
 
@@ -26,11 +26,15 @@ A melee attack input mod for Warhammer 40,000: Darktide. Assign separate hold-to
 | --- | --- |
 | **Light Weave** | Repeats light melee attacks while held. |
 | **Special Weave** | Repeats weapon special attacks while held. |
-| **Combined Weave** | Alternates between light and weapon special attacks while held, advancing when the corresponding weapon action is detected. |
+| **Combined Weave** | Alternates between light and special attacks while held, advancing when the corresponding weapon action is detected. |
 
 All keybinds are unassigned by default. Release the assigned key to stop repeating attacks. The mod targets melee weapons; individual weapon movesets can affect the resulting sequence.
 
 ## Changelog
+
+### v0.1.2
+
+- Corrected inputs for local prediction and online missions. This addresses attacks starting and snapping back when connected to a high latency mission server.
 
 ### v0.1.1
 

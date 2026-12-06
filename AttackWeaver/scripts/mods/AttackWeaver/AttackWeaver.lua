@@ -56,53 +56,58 @@ local function action_map(template)
     return map
 end
 
-mod:hook("ActionInputParser", "_this_frames_inputs", function(original, parser, extension)
-    local inputs = original(parser, extension)
-    if (not mode and not pendingRelease) or parser._action_component_name ~= "weapon_action" then
-        return inputs
-    end
+-- Make each tap part of the normal input frame used by prediction and online play.
+mod:hook("HumanInputHandler", "_parse_input", function(original, handler, cache, service, index)
+    original(handler, cache, service, index)
+    if not mode and not pendingRelease then return end
 
     local player = Managers.player and Managers.player:local_player(1)
-    if not player or parser._unit ~= player.player_unit then return inputs end
-    local template = parser._config_data.action_extension:weapon_template()
+    if handler._player ~= player or not player then return end
+    local unit = player.player_unit
+    local weapon = unit and Unit.alive(unit) and ScriptUnit.has_extension(unit, "weapon_system")
+    local template = weapon and weapon:weapon_template()
     if ui_open() or not template or not table.contains(template.keywords or {}, "melee")
-        or (owner and (owner ~= parser or template ~= lastTemplate)) then
+        or (owner and (owner ~= unit or template ~= lastTemplate)) then
         reset()
-        return inputs
+        return
     end
-    owner, lastTemplate = parser, template
-
-    -- finish the previous tap, including when the player just released the key
+    owner, lastTemplate = unit, template
+    local lookup = handler._action_lookup
     if pendingRelease then
-        local release = pendingRelease
+        local prefix = pendingRelease
         pendingRelease = nil
-        if not inputs[release .. "_hold"] then inputs[release .. "_release"] = true end
+        if not cache[lookup[prefix .. "_hold"]][index] then
+            cache[lookup[prefix .. "_release"]][index] = true
+        end
     end
     if not mode then
         reset()
-        return inputs
+        return
     end
 
-    local frame = parser._last_fixed_frame
-    local action = parser._action_component.current_action_name
-    if mode == "weave" and lastAction and action ~= lastAction then
-        if action_map(template)[action] == target then
+    local frame = handler._frame
+    if not frame then return end
+    if mode == "weave" then
+        local data = ScriptUnit.has_extension(unit, "unit_data_system")
+        if not data then return end
+        local action = data:read_component("weapon_action").current_action_name
+        if lastAction and action ~= lastAction and action_map(template)[action] == target then
             target = target == "light" and "special" or "light"
             nextFrame = frame
         end
+        lastAction = action
     end
-    lastAction = action
 
-    -- keep manual attacks and blocking under the player's control
-    if inputs.action_one_hold or inputs.action_two_hold or inputs.weapon_extra_hold
-        or frame < nextFrame or parser:peek_next_input() then
-        return inputs
+    if frame < nextFrame or cache[lookup.action_one_hold][index]
+        or cache[lookup.action_two_hold][index] or cache[lookup.weapon_extra_hold][index] then
+        return
     end
+    local actionInput = ScriptUnit.has_extension(unit, "action_input_system")
+    if not actionInput or actionInput:peek_next_input("weapon_action") then return end
     local prefix = target == "light" and "action_one" or "weapon_extra"
-    if inputs[prefix .. "_release"] then return inputs end
-    inputs[prefix .. "_pressed"] = true
-    inputs[prefix .. "_hold"] = true
+    if cache[lookup[prefix .. "_release"]][index] then return end
+    cache[lookup[prefix .. "_pressed"]][index] = true
+    cache[lookup[prefix .. "_hold"]][index] = true
     pendingRelease = prefix
     nextFrame = frame + 3
-    return inputs
 end)
